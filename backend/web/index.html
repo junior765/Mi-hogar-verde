@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Diseña una vivienda en 3D y simula su balance energético.">
+  <title>Energy Home 3D</title>
+  <script type="module" crossorigin src="/assets/index-C8DFy_BM.js"></script>
+  <link rel="stylesheet" crossorigin href="/assets/index-vuJ0GSrI.css">
+</head>
+<body>
+  <header>
+    <div class="brand"><span class="logo" aria-hidden="true"><i data-lucide="zap"></i></span>
+      <div>Energy Home <b>3D</b><small data-text="residential"></small></div>
+    </div>
+    <div class="header-actions">
+      <select id="language" aria-label="Idioma"><option value="es">Español</option><option value="en">English (US)</option></select>
+      <select id="theme" aria-label="Tema"></select>
+    </div>
+  </header>
+  <main>
+    <section class="intro">
+      <div><h1 data-text="headline"></h1><p data-text="subtitle"></p></div>
+      <div class="project">
+        <div class="project-name"><i data-lucide="house" aria-hidden="true"></i><div><b data-text="home"></b><small id="saved"></small></div></div>
+        <div class="project-tools">
+          <button id="new-project" class="button-secondary" data-label="newProject"><i data-lucide="file-plus"></i></button>
+          <button id="import-project" class="button-secondary" data-label="importProject"><i data-lucide="folder-open"></i></button>
+          <button id="export-project" class="button-secondary" data-label="exportProject"><i data-lucide="download"></i></button>
+          <input id="project-file" type="file" accept=".json,application/json" hidden>
+        </div>
+      </div>
+    </section>
+    <section id="metrics" class="metrics" aria-label="Resumen energético"></section>
+    <section class="workspace">
+      <aside class="panel library">
+        <div class="panel-heading"><i data-lucide="layers" aria-hidden="true"></i><h2 data-text="builder"></h2></div>
+        <nav id="tabs" aria-label="Herramientas"></nav>
+        <div id="library"></div>
+      </aside>
+      <section class="panel scene-panel">
+        <div class="scene-head">
+          <div><h2 data-text="scene"></h2><small id="scene-meta"></small></div>
+          <div class="view-buttons">
+            <button id="outside" aria-pressed="true" data-text="outside"></button>
+            <button id="inside" aria-pressed="false" data-text="inside"></button>
+          </div>
+        </div>
+        <div id="viewport">
+          <div id="scene-badge"><span></span><b id="scene-label" data-text="sceneBadge"></b></div>
+          <div class="scene-tools">
+            <button id="zoomIn" data-label="zoomIn"><i data-lucide="plus"></i></button>
+            <button id="zoomOut" data-label="zoomOut"><i data-lucide="minus"></i></button>
+            <button id="top" data-label="top"><i data-lucide="scan"></i></button>
+            <button id="reset" data-label="reset"><i data-lucide="rotate-ccw"></i></button>
+          </div>
+          <div id="hint" role="status"></div>
+        </div>
+        <div class="scene-footer">
+          <span><i data-lucide="mouse-pointer-2" aria-hidden="true"></i><span data-text="selectObject"></span></span>
+          <div id="floor-control"></div>
+        </div>
+      </section>
+      <aside class="panel inspector">
+        <div class="panel-heading"><i data-lucide="sliders-horizontal" aria-hidden="true"></i><h2 data-text="properties"></h2></div>
+        <div id="inspector"></div>
+      </aside>
+    </section>
+    <section class="panel analysis">
+      <div class="panel-heading"><i data-lucide="chart-no-axes-combined" aria-hidden="true"></i>
+        <div><h2 data-text="simulation"></h2><small data-text="representative"></small></div>
+      </div>
+      <div id="analysis-settings"></div>
+      <div id="chart"></div>
+    </section>
+  </main>
+</body>
+</html>

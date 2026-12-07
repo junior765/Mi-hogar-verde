@@ -1,0 +1,70 @@
+# Energy Home 3D
+
+Diseña una vivienda y compara, hora por hora, cuánto generan tus fuentes renovables, cuánto consumen tus equipos y cuánta electricidad comprarías de la red. La interfaz 3D guarda el proyecto en el navegador.
+
+| Carpeta | Qué contiene |
+| --- | --- |
+| `backend/` | Servidor Flask y motor en Python. Punto de entrada `app.py`. |
+| `frontend/` | Código fuente de la interfaz con JavaScript, Three.js y Vite. |
+
+La carpeta `backend/web/` contiene la interfaz compilada que sirve Flask. Para cambiar el simulador 3D, consulta la [guía de actualización de la interfaz](ACTUALIZAR_INTERFAZ.md).
+
+## Ejecutar el proyecto con Python
+
+Instala Python 3.11 o posterior y abre la carpeta `backend` en VS Code. Abre una terminal integrada y ejecuta los comandos para tu sistema.
+
+**Windows con PowerShell**
+
+```powershell
+py -3 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m flask --app app run --port 5000
+```
+
+**macOS o Linux**
+
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -m flask --app app run --port 5000
+```
+
+Abre http://127.0.0.1:5000 en un navegador con WebGL 2. Para editar o depurar en VS Code, ejecuta **Python: Select Interpreter** desde la paleta de comandos y elige el intérprete dentro de `.venv`.
+
+## Cómo probar tu casa
+
+1. En **Vivienda**, agrega pisos. Abre **Interior**, elige el piso, selecciona una habitación del catálogo y colócala en la escena. Cada piso admite cuatro habitaciones.
+2. En **Equipos**, agrega un modelo de referencia o un equipo manual dentro de una habitación. Selecciona el equipo para ajustar potencia en W, cantidad, hora de inicio y horas diarias.
+3. En **Energía**, coloca los paneles sobre la azotea y el aerogenerador o biodigestor en el jardín. Selecciona cada fuente para cambiar su tipo o introducir la producción eléctrica diaria por unidad. En modo estimado, usa las condiciones solares y de viento y los datos técnicos de tus equipos.
+4. Elige idioma, tema y unidad de visualización. Introduce el precio variable por kWh de tu recibo, en la moneda de tu región. Por ejemplo, si indica 75 céntimos por kWh, escribe 0,75 en soles por kWh. Revisa el balance, la independencia, las compras de red y el costo estimado.
+5. Para llevar una misma vivienda entre navegadores o dominios, exporta el archivo JSON e impórtalo en la otra instalación.
+
+## Publicación en un servidor externo con Render
+
+1. En Render, selecciona **New → Web Service**, conecta GitHub y elige el repositorio.
+2. Configura el servicio con estos valores.
+
+   | Ajuste | Valor |
+   | --- | --- |
+   | Branch | `main` |
+   | Root Directory | `backend` |
+   | Runtime / Language | Python |
+   | Build Command | `pip install -r requirements.txt` |
+   | Start Command | `gunicorn --no-control-socket --bind 0.0.0.0:$PORT app:app` |
+   | Health Check Path | `/api/health` |
+
+3. Crea el servicio. Cuando el despliegue termine, abre la URL HTTPS que aparezca en el panel y prueba agregar un equipo. También puedes abrir `/api/health` en ese dominio para comprobar que el servidor responde.
+4. Para aplicar cambios, sube un nuevo commit a la rama conectada. Si cambiaste la interfaz, vuelve a compilarla y sube la carpeta `backend/web/` actualizada. Si quieres un dominio propio, añádelo en **Settings → Custom Domains** y usa los registros DNS que indique Render.
+
+Consulta la documentación de Render para [desplegar Flask](https://render.com/docs/deploy-flask) y [configurar el directorio raíz](https://render.com/docs/monorepo-support).
+
+## Cómo interpretar los números
+
+- **Consumo por equipo** = potencia en W × horas de uso × cantidad ÷ 1000. El motor reparte ese consumo en intervalos de una hora, incluidos usos que continúan después de medianoche.
+- **Solar** = potencia pico × horas solares pico × rendimiento global × cantidad, repartido en el perfil diurno. El tipo de panel cambia la geometría de referencia. Introduce la potencia y el rendimiento apropiados o el aporte medido de la instalación.
+- **Eólica** usa una curva genérica con arranque a 3 m/s, potencia nominal a partir de 12 m/s y parada a 25 m/s. Los dos tipos de eje tienen geometrías distintas. Para una turbina con datos propios, introduce su producción eléctrica diaria.
+- **Biogás** = volumen diario × fracción de metano × 9,97 kWh/m³ de metano × eficiencia eléctrica × cantidad. En modo manual, introduce electricidad a la salida del generador.
+- **Compra y excedente** se calculan en cada hora. Una casa puede generar más de lo que consume en todo el día y comprar electricidad en horas sin suficiente generación.
+- **Costo de red** = suma de los déficits horarios × tarifa por kWh. La proyección mensual repite el día 30 veces. Los cargos fijos, impuestos adicionales, compensación por excedentes, baterías, sombras y clima en vivo quedan fuera del cálculo. Los modelos del catálogo son referencias editables y los resultados dependen de los datos ingresados.
+
+La vivienda se guarda por navegador y dominio. El proyecto funciona sin una base de datos.
