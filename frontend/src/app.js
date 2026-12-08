@@ -3,9 +3,11 @@ import {
   MousePointer2, SlidersHorizontal, ChartNoAxesCombined, Sun, Plug, Scale, ShieldCheck,
   Sofa, CookingPot, BedDouble, Bath, CarFront, Armchair, Wind, Leaf, Refrigerator,
   Tv, Microwave, WashingMachine, Monitor, Fan, Lightbulb, Snowflake, Droplets,
-  Info, Move, RotateCw, Trash2, FilePlus, FolderOpen, Download
+  Info, Move, RotateCw, Trash2, FilePlus, FolderOpen, Download, BatteryCharging
 } from 'lucide'
-import { demo, readProject, rooms, renewables, variants, devices, units, regionCurrencies, deviceDefaults } from './catalog.js'
+import {
+  demo, readProject, rooms, renewables, variants, devices, units, regionCurrencies, deviceDefaults, storage, batteryLimit
+} from './catalog.js'
 import { translations } from './i18n.js'
 import { createScene } from './scene.js'
 import './style.css'
@@ -15,7 +17,7 @@ const icons = {
   SlidersHorizontal, ChartNoAxesCombined, Sun, Plug, Scale, ShieldCheck, Sofa,
   CookingPot, BedDouble, Bath, CarFront, Armchair, Wind, Leaf, Refrigerator, Tv,
   Microwave, WashingMachine, Monitor, Fan, Lightbulb, Snowflake, Droplets, Info,
-  Move, RotateCw, Trash2, FilePlus, FolderOpen, Download
+  Move, RotateCw, Trash2, FilePlus, FolderOpen, Download, BatteryCharging
 }
 const $ = selector => document.querySelector(selector)
 const icon = name => `<i data-lucide="${name}" aria-hidden="true"></i>`
@@ -60,10 +62,14 @@ let request
 
 const tr = key => translations[language][key] ?? key
 const locale = () => language === 'en' ? 'en-US' : 'es-PE'
-const catalog = { ...rooms, ...renewables, ...devices }
+const catalog = { ...rooms, ...renewables, ...devices, ...storage }
 const itemName = item => item.name || tr(item.kind)
-const category = kind => Object.hasOwn(rooms, kind) ? 'room' : Object.hasOwn(renewables, kind) ? 'generator' : 'device'
-const objects = () => [...project.rooms, ...project.generators, ...project.appliances]
+function category(kind) {
+  if (kind === 'battery') return 'battery'
+  if (Object.hasOwn(rooms, kind)) return 'room'
+  return Object.hasOwn(renewables, kind) ? 'generator' : 'device'
+}
+const objects = () => [...project.rooms, ...project.generators, ...project.batteries, ...project.appliances]
 const object = () => objects().find(item => item.id === selected)
 const currentRoom = () => project.rooms.find(room => room.id === (object()?.roomId ?? selected))
 const num = (value, digits = 2, maximumFractionDigits = digits) =>
@@ -173,6 +179,8 @@ function renderLibrary() {
     )
     $('#library').innerHTML = `<div class="library-label">${tr('renewables')}</div>
       <div class="items">${cards.join('')}${itemCard('gas', tr('gasDetail'))}</div>
+      <div class="library-label space">${tr('storage')}</div>
+      <div class="items">${itemCard('battery', `${num(storage.battery.capacity, 0, 2)} kWh · ${num(storage.battery.power, 0, 2)} kW`)}</div>
       <div class="library-label space">${tr('conditions')}</div>
       ${numberField(tr('sunHours'), 'env.sun', project.environment.sun, 0, 12)}
       ${numberField(tr('windSpeed'), 'env.wind', project.environment.wind, 0, 60)}`
@@ -192,7 +200,8 @@ function renderInspector() {
   const item = object()
   const choices = [['', tr('home')], ...objects().map(entry => {
     const room = project.rooms.find(room => room.id === (entry.roomId ?? entry.id))
-    const description = room ? `${tr('floor')} ${room.floor + 1}` : tr(entry.variant ?? 'renewables')
+    const description = room ? `${tr('floor')} ${room.floor + 1}` :
+      tr(entry.variant ?? (entry.kind === 'battery' ? 'storage' : 'renewables'))
     return [entry.id, `${itemName(entry)} · ${description}`]
   })]
   const chooser = selectField(tr('placed'), 'selected', selected ?? '', choices)
@@ -211,7 +220,8 @@ function renderInspector() {
   const subtitle = {
     room: `${tr('floor')} ${item.floor + 1}`,
     device: currentRoom() ? itemName(currentRoom()) : '',
-    generator: tr('renewables')
+    generator: tr('renewables'),
+    battery: tr('storage')
   }[type]
   let fields = `<label class="field"><span>${tr('name')}</span>
     <input data-field="name" maxlength="60" value="${escape(itemName(item))}"></label>`
@@ -238,6 +248,13 @@ function renderInspector() {
     fields += numberField(tr('start'), 'start', item.start, 0, 23, 1)
     fields += `<div class="room-energy"><span>${tr('dailyDemand')}</span>
       <b>${energyWithUnit(item.watts * item.hours * item.count / 1000)}</b></div>`
+  }
+  if (type === 'battery') {
+    fields += numberField(tr('batteryCapacity'), 'capacity', item.capacity, 0, 1000)
+    fields += numberField(tr('batteryPower'), 'power', item.power, 0, 100)
+    fields += numberField(tr('batteryEfficiency'), 'efficiency', item.efficiency, 1, 100)
+    fields += numberField(tr('count'), 'count', item.count, 1, 100, 1)
+    fields += `<div class="room-energy"><span>${tr('storageCapacity')}</span><b>${energyWithUnit(item.capacity * item.count)}</b></div>`
   }
   if (type === 'generator') {
     if (variants[item.kind]) {
@@ -286,6 +303,42 @@ function renderAnalysisSettings() {
     </div><small class="rate-note">${tr('tariffNote')}</small>`
 }
 
+const hourLabel = hour => `${String(hour).padStart(2, '0')}:00`
+const timeAxis = '<div class="axis"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>23:00</span></div>'
+const storageFlows = [
+  ['charged', 'storageCharged'], ['discharged', 'storageDischarged'], ['stored', 'storageStored'], ['losses', 'storageLosses']
+]
+
+function renderStorage(data, showDetails) {
+  const stats = [['capacity', 'storageCapacity'], ...storageFlows.map(([key, label]) =>
+    [key, key === 'stored' ? 'storageEnd' : label])]
+  return `<section class="storage-results" aria-labelledby="storage-title">
+    <h3 id="storage-title">${icon('battery-charging')}${tr('storage')}</h3>
+    <p class="library-note">${tr('storageNote')}</p>
+    <dl class="storage-summary">${stats.map(([key, label]) =>
+      `<div><dt>${tr(label)}</dt><dd>${energyWithUnit(data.storage[key])}</dd></div>`
+    ).join('')}</dl>
+    <p class="storage-chart-label">${tr('storageChart')}</p>
+    <div class="bars storage-bars" aria-hidden="true">${data.rows.map(({ storage: { stored } }) =>
+      `<div class="bar-group"><div style="height:${data.storage.capacity ? stored / data.storage.capacity * 100 : 0}%"></div></div>`
+    ).join('')}</div>
+    ${timeAxis}
+    <details id="storage-details"${showDetails ? ' open' : ''}>
+      <summary>${tr('storageHourly')}</summary>
+      <div class="storage-table" role="region" aria-label="${tr('storageHourly')}" tabindex="0">
+        <table>
+          <thead><tr><th scope="col">${tr('hour')}</th>${storageFlows.map(([, label]) =>
+            `<th scope="col">${tr(label)}</th>`
+          ).join('')}</tr></thead>
+          <tbody>${data.rows.map(row => `<tr><th scope="row">${hourLabel(row.hour)}</th>${storageFlows.map(([key]) =>
+            `<td>${energyWithUnit(row.storage[key])}</td>`
+          ).join('')}</tr>`).join('')}</tbody>
+        </table>
+      </div>
+    </details>
+  </section>`
+}
+
 function renderEnergy() {
   const data = simulation
   const result = data && (Math.abs(data.balance) < 1e-8 ? 'equilibrium' : data.balance > 0 ? 'surplus' : 'deficit')
@@ -319,6 +372,7 @@ function renderEnergy() {
   ]
   const sourceTotals = [['solar', data.solar], ['wind', data.turbine], ['gas', data.biogas]]
   const pendingStatus = simulationState === 'loading' ? `<p class="simulation-status" role="status">${tr('loading')}</p>` : ''
+  const showDetails = $('#storage-details')?.open
   $('#chart').innerHTML = `${pendingStatus}<div class="chart-summary">${stats.map(([label, value]) =>
     `<div><small>${tr(label)}</small><b>${value}</b></div>`
   ).join('')}</div>
@@ -327,7 +381,7 @@ function renderEnergy() {
     ).join('')}</div>
     <div class="bars" role="group" aria-label="${tr('hourlyGraph')}">
       ${data.rows.map(row => {
-        const hour = String(row.hour).padStart(2, '0') + ':00'
+        const hour = hourLabel(row.hour)
         const label = `${hour} · ${tr('generation')} ${energyWithUnit(row.generation)} · ${tr('demand')} ${energyWithUnit(row.demand)}`
         return `<div class="bar-group" tabindex="0" aria-label="${label}" title="${label}">
           <div style="height:${row.generation / maximum * 100}%"></div>
@@ -335,8 +389,9 @@ function renderEnergy() {
         </div>`
       }).join('')}
     </div>
-    <div class="axis"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>23:00</span></div>
-    <div class="legend"><span>${tr('generation')}</span><span>${tr('demand')}</span></div>`
+    ${timeAxis}
+    <div class="legend"><span>${tr('generation')}</span><span>${tr('demand')}</span></div>
+    ${project.batteries.length && data.storage ? renderStorage(data, showDetails) : ''}`
 }
 
 async function refreshSimulation() {
@@ -405,7 +460,8 @@ function setView(inside) {
   pending = null
   moving = false
   const item = object()
-  if (item && (inside && item.kind === 'solar' || !inside && category(item.kind) !== 'generator')) selected = null
+  const type = item && category(item.kind)
+  if (item && (inside && item.kind === 'solar' || !inside && (type === 'room' || type === 'device'))) selected = null
   status()
   render()
 }
@@ -414,7 +470,8 @@ function arm(key) {
   const [kind] = key.split(':')
   const type = category(kind)
   if ((type === 'device' && project.appliances.length >= 100) ||
-      (type === 'generator' && project.generators.length >= 100)) {
+      (type === 'generator' && project.generators.length >= 100) ||
+      (type === 'battery' && project.batteries.length >= batteryLimit)) {
     status('tooMany')
     return false
   }
@@ -429,8 +486,8 @@ function arm(key) {
   }
   pending = key
   moving = false
-  interior = type !== 'generator'
-  status('place')
+  interior = type === 'room' || type === 'device'
+  status(type === 'battery' ? 'placeBattery' : 'place')
   render()
   return true
 }
@@ -459,9 +516,9 @@ function position(kind, point, room) {
       z: clamp(point?.z ?? .32, -.5 + .8 / project.depth, .5 - .8 / project.depth) }
   }
   const margin = .5 + 1.1 / project.width
-  const x = point?.x ?? (kind === 'wind' ? .78 : -.78)
+  const x = point?.x ?? (kind === 'wind' || kind === 'battery' ? .78 : -.78)
   return { x: Math.sign(x || 1) * clamp(Math.abs(x), margin, .5 + 5.5 / project.width),
-    z: clamp(point?.z ?? .15, -.5 - 2.6 / project.depth, .5 + 2.6 / project.depth) }
+    z: clamp(point?.z ?? (kind === 'battery' ? .42 : .15), -.5 - 2.6 / project.depth, .5 + 2.6 / project.depth) }
 }
 
 function place(key, event) {
@@ -478,6 +535,7 @@ function place(key, event) {
   const item = { kind, name: '', ...coordinates, id, rotation: 0 }
   if (type === 'room') project.rooms.push({ ...item, floor })
   else if (type === 'device') project.appliances.push({ ...item, ...deviceDefaults(kind), roomId: room.id, count: 1 })
+  else if (type === 'battery') project.batteries.push({ ...storage.battery, ...item })
   else project.generators.push({ ...renewables[kind], ...item, ...(variant ? { variant } : {}), count: 1 })
   selected = id
   pending = null
@@ -571,6 +629,7 @@ document.addEventListener('click', event => {
     project.appliances = project.appliances.filter(device => device.id !== item.id && device.roomId !== item.id)
     project.rooms = project.rooms.filter(room => room.id !== item.id)
     project.generators = project.generators.filter(generator => generator.id !== item.id)
+    project.batteries = project.batteries.filter(battery => battery.id !== item.id)
     selected = null
     moving = false
     status('removed', itemName(item))
@@ -693,7 +752,8 @@ $('#project-file').onchange = async event => {
     const data = JSON.parse(await file.text())
     const original = data?.version === 1 ? data.project : data
     const imported = readProject(original)
-    if (!imported || ['rooms', 'generators', 'appliances'].some(key => imported[key].length !== original[key].length)) {
+    if (!imported || ['rooms', 'generators', 'appliances', 'batteries'].some(key =>
+      imported[key].length !== (original[key]?.length ?? 0))) {
       throw new Error('Invalid project format')
     }
     if (!objects().length || window.confirm(tr('replaceProject'))) openProject(imported, 'imported')

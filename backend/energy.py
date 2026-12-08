@@ -12,6 +12,7 @@ UNIT_TO_KWH = {
 }
 
 HOURS = range(24)
+MAX_BATTERY_GROUPS = 20
 DAYLIGHT = tuple(
     math.sin(math.pi * (hour - 5.5) / 12) if 6 <= hour < 18 else 0.0
     for hour in HOURS
@@ -86,6 +87,58 @@ def _daily_generation(generators, environment):
     return daily
 
 
+def _battery_groups(items):
+    capacity_total = 0.0
+    groups = []
+    if isinstance(items, list):
+        for item in _items(items[:MAX_BATTERY_GROUPS]):
+            if item.get("kind") != "battery":
+                continue
+            count = int(_bounded(item.get("count"), 100))
+            capacity = _bounded(item.get("capacity"), 1000) * count
+            power = _bounded(item.get("power"), 100) * count
+            efficiency = _bounded(item.get("efficiency"), 100) / 100
+            capacity_total += capacity
+            if capacity and power and efficiency >= 0.01:
+                groups.append((capacity, power, efficiency))
+    return capacity_total, groups
+
+
+def _dispatch_storage(rows, groups, charge_by_group):
+    """Dispatch each battery group for one-hour steps, carrying its charge forward."""
+    for row in rows:
+        grid = row["grid"]
+        excess = row["excess"]
+        charged = discharged = losses = 0.0
+
+        for index, (capacity, power, efficiency) in enumerate(groups):
+            if excess:
+                headroom = capacity - charge_by_group[index]
+                charge_input = min(excess, power, headroom / efficiency)
+                charge_added = charge_input * efficiency
+                charge_by_group[index] = min(capacity, charge_by_group[index] + charge_added)
+                excess -= charge_input
+                charged += charge_input
+                losses += charge_input - charge_added
+            elif grid:
+                delivered = min(grid, power, charge_by_group[index])
+                charge_by_group[index] -= delivered
+                grid -= delivered
+                discharged += delivered
+
+        yield {
+            **row,
+            "grid": grid,
+            "excess": excess,
+            "storage": {
+                "charged": charged,
+                "discharged": discharged,
+                "stored": sum(charge_by_group),
+                "losses": losses,
+            },
+        }
+
+
 def simulate(project=None):
     """Calculate hourly flows and totals from one project without mutating it."""
     project = _object(project)
@@ -96,11 +149,11 @@ def simulate(project=None):
     turbine = daily["wind"] / 24
     biogas = daily["gas"] / 24
 
-    rows = []
+    baseline_rows = []
     for hour, demand, daylight in zip(HOURS, demand_hours, DAYLIGHT_PROFILE):
         solar = daily["solar"] * daylight
         generation = solar + turbine + biogas
-        rows.append({
+        baseline_rows.append({
             "hour": hour,
             "demand": demand,
             "solar": solar,
@@ -111,6 +164,9 @@ def simulate(project=None):
             "excess": max(0.0, generation - demand),
         })
 
+    capacity, groups = _battery_groups(project.get("batteries"))
+    charge_by_group = [0.0] * len(groups)
+    rows = list(_dispatch_storage(baseline_rows, groups, charge_by_group))
     totals = {
         name: sum(row[name] for row in rows)
         for name in ("demand", "solar", "turbine", "biogas", "generation", "grid", "excess")
@@ -118,12 +174,29 @@ def simulate(project=None):
     demand = totals["demand"]
     rate = _bounded(_object(project.get("tariff")).get("rate"), 1_000_000)
     cost_daily = totals["grid"] * rate
+    cost_monthly = cost_daily * 30
+    if groups:
+        monthly_grid = totals["grid"]
+        for _ in range(29):
+            monthly_grid += sum(
+                row["grid"] for row in _dispatch_storage(baseline_rows, groups, charge_by_group)
+            )
+        cost_monthly = monthly_grid * rate
+
+    storage = {
+        "capacity": capacity,
+        "charged": sum(row["storage"]["charged"] for row in rows),
+        "discharged": sum(row["storage"]["discharged"] for row in rows),
+        "stored": rows[-1]["storage"]["stored"],
+        "losses": sum(row["storage"]["losses"] for row in rows),
+    }
     return {
         "rows": rows,
         **totals,
+        "storage": storage,
         "balance": totals["generation"] - demand,
         "independence": 100 * (1 - totals["grid"] / demand) if demand else None,
         "peak": max(demand_hours),
         "costDaily": cost_daily,
-        "costMonthly": cost_daily * 30,
+        "costMonthly": cost_monthly,
     }

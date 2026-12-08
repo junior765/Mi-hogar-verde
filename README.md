@@ -1,6 +1,6 @@
 # Energy Home 3D
 
-Diseña una vivienda y compara, hora por hora, cuánto generan tus fuentes renovables, cuánto consumen tus equipos y cuánta electricidad comprarías de la red. La interfaz 3D guarda el proyecto en el navegador.
+Diseña una vivienda y compara, hora por hora, cuánto generan tus fuentes renovables, cuánto consumen tus equipos, cuánta energía almacenan tus baterías y cuánta electricidad comprarías de la red. La interfaz 3D guarda el proyecto en el navegador.
 
 | Carpeta | Qué contiene |
 | --- | --- |
@@ -36,8 +36,9 @@ Abre http://127.0.0.1:5000 en un navegador con WebGL 2. Para editar o depurar en
 1. En **Vivienda**, agrega pisos. Abre **Interior**, elige el piso, selecciona una habitación del catálogo y colócala en la escena. Cada piso admite cuatro habitaciones.
 2. En **Equipos**, agrega un modelo de referencia o un equipo manual dentro de una habitación. Selecciona el equipo para ajustar potencia en W, cantidad, hora de inicio y horas diarias.
 3. En **Energía**, coloca los paneles sobre la azotea y el aerogenerador o biodigestor en el jardín. Selecciona cada fuente para cambiar su tipo o introducir la producción eléctrica diaria por unidad. En modo estimado, usa las condiciones solares y de viento y los datos técnicos de tus equipos.
-4. Elige idioma, tema y unidad de visualización. Introduce el precio variable por kWh de tu recibo, en la moneda de tu región. Por ejemplo, si indica 75 céntimos por kWh, escribe 0,75 en soles por kWh. Revisa el balance, la independencia, las compras de red y el costo estimado.
-5. Para llevar una misma vivienda entre navegadores o dominios, exporta el archivo JSON e impórtalo en la otra instalación.
+4. En **Energía → Almacenamiento**, elige **Batería** y colócala en el jardín. Si activas el botón con el teclado, se coloca en la posición predeterminada. Selecciona la batería para ajustar la capacidad por unidad (kWh), la potencia máxima de carga y descarga por unidad (kW), la eficiencia de carga (%) y la cantidad. Por defecto, se añade una unidad de 5 kWh, 2,5 kW y 90 % de eficiencia de carga.
+5. Elige idioma, tema y unidad de visualización. Introduce el precio variable por kWh de tu recibo, en la moneda de tu región. Por ejemplo, si indica 75 céntimos por kWh, escribe 0,75 en soles por kWh. Revisa el balance, la independencia, las compras de red y el costo estimado. Con baterías instaladas, el análisis también muestra la capacidad total, la energía usada para cargar, la energía entregada a la vivienda, la carga al final del día, las pérdidas y la energía almacenada al final de cada hora.
+6. Para llevar una misma vivienda, incluidas sus baterías, entre navegadores o dominios, exporta el archivo JSON e impórtalo en la otra instalación.
 
 ## Publicación en un servidor externo con Render
 
@@ -64,7 +65,8 @@ Consulta la documentación de Render para [desplegar Flask](https://render.com/d
 - **Solar** = potencia pico × horas solares pico × rendimiento global × cantidad, repartido en el perfil diurno. El tipo de panel cambia la geometría de referencia. Introduce la potencia y el rendimiento apropiados o el aporte medido de la instalación.
 - **Eólica** usa una curva genérica con arranque a 3 m/s, potencia nominal a partir de 12 m/s y parada a 25 m/s. Los dos tipos de eje tienen geometrías distintas. Para una turbina con datos propios, introduce su producción eléctrica diaria.
 - **Biogás** = volumen diario × fracción de metano × 9,97 kWh/m³ de metano × eficiencia eléctrica × cantidad. En modo manual, introduce electricidad a la salida del generador.
-- **Compra y excedente** se calculan en cada hora. Una casa puede generar más de lo que consume en todo el día y comprar electricidad en horas sin suficiente generación.
-- **Costo de red** = suma de los déficits horarios × tarifa por kWh. La proyección mensual repite el día 30 veces. Los cargos fijos, impuestos adicionales, compensación por excedentes, baterías, sombras y clima en vivo quedan fuera del cálculo. Los modelos del catálogo son referencias editables y los resultados dependen de los datos ingresados.
+- **Baterías** cargan solo con el excedente renovable y entregan energía a la vivienda antes de recurrir a la red. La potencia limita cuánta energía puede entrar o salir en una hora. La eficiencia determina qué parte de la energía de entrada se almacena. La simulación diaria empieza con las baterías vacías.
+- **Compra y excedente** se calculan en cada hora, después de aplicar la descarga o la carga de las baterías. Una casa puede generar más de lo que consume en todo el día y comprar electricidad en horas sin suficiente generación ni energía almacenada.
+- **Costo de red** = energía comprada a la red × tarifa por kWh. La proyección mensual repite el mismo perfil de consumo y generación durante 30 días y conserva la carga acumulada de un día al siguiente. Los cargos fijos, impuestos adicionales, compensación por excedentes, sombras y clima en vivo quedan fuera del cálculo. Los modelos del catálogo son referencias editables y los resultados dependen de los datos ingresados.
 
 La vivienda se guarda por navegador y dominio. El proyecto funciona sin una base de datos.

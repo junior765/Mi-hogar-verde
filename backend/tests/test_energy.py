@@ -68,6 +68,86 @@ class EnergyModelTests(unittest.TestCase):
         for row in result["rows"]:
             self.assertAlmostEqual(row["generation"] + row["grid"], row["demand"] + row["excess"])
 
+    def test_battery_groups_respect_each_capacity_power_and_efficiency(self):
+        result = simulate({
+            "appliances": [
+                {"watts": 8000, "count": 1, "hours": 1, "start": 1},
+                {"watts": 8000, "count": 1, "hours": 1, "start": 23},
+            ],
+            "generators": [{"kind": "wind", "count": 1, "manual": {"value": 96, "unit": "kWh"}}],
+            "batteries": [
+                {"kind": "battery", "capacity": 1, "power": 2, "count": 2, "efficiency": 50},
+                {"kind": "battery", "capacity": 10, "power": 0.5, "count": 1, "efficiency": 100},
+            ],
+        })
+        self.assertEqual(result["rows"][0]["storage"], {
+            "charged": 4, "discharged": 0, "stored": 2, "losses": 2,
+        })
+        self.assertEqual(result["rows"][1]["storage"], {
+            "charged": 0, "discharged": 2, "stored": 0, "losses": 0,
+        })
+        self.assertEqual(result["rows"][1]["grid"], 2)
+        self.assertEqual(result["rows"][3]["storage"], {
+            "charged": 0.5, "discharged": 0, "stored": 2.5, "losses": 0,
+        })
+        self.assertEqual(result["rows"][3]["excess"], 3.5)
+        self.assertEqual(result["rows"][23]["storage"]["discharged"], 2.5)
+        self.assertEqual(result["rows"][23]["grid"], 1.5)
+        self.assertEqual(result["storage"]["capacity"], 12)
+        self.assertEqual(result["storage"]["stored"], 9.5)
+        self.assertEqual(result["storage"]["losses"], 4)
+        self.assertEqual(result["balance"], 80)
+
+        for row in result["rows"]:
+            storage = row["storage"]
+            self.assertAlmostEqual(
+                row["generation"] + row["grid"] + storage["discharged"],
+                row["demand"] + row["excess"] + storage["charged"],
+            )
+        storage = result["storage"]
+        self.assertAlmostEqual(
+            storage["charged"], storage["stored"] + storage["discharged"] + storage["losses"]
+        )
+
+    def test_monthly_cost_carries_charge_across_midnight_without_grid_charging(self):
+        result = simulate({
+            "appliances": [{"watts": 1000, "count": 1, "hours": 1, "start": 0}],
+            "generators": [{"kind": "solar", "count": 1, "manual": {"value": 5, "unit": "kWh"}}],
+            "batteries": [
+                {"kind": "battery", "capacity": 2, "power": 2, "count": 1, "efficiency": 90},
+            ],
+            "tariff": {"rate": 0.8},
+        })
+        self.assertEqual(result["rows"][0]["grid"], 1)
+        self.assertEqual(result["rows"][0]["storage"]["charged"], 0)
+        self.assertAlmostEqual(result["storage"]["stored"], 2)
+        self.assertAlmostEqual(result["costDaily"], 0.8)
+        self.assertAlmostEqual(result["costMonthly"], 0.8)
+
+    def test_invalid_and_disabled_batteries_keep_the_previous_grid_cost(self):
+        project = {
+            "appliances": [{"watts": 1000, "count": 1, "hours": 1, "start": 21}],
+            "generators": [{"kind": "solar", "count": 1, "manual": {"value": 5, "unit": "kWh"}}],
+            "tariff": {"rate": 0.8},
+        }
+        without_batteries = simulate(project)
+        project["batteries"] = [
+            None,
+            {"kind": [], "count": 1},
+            {"kind": "battery", "capacity": 3, "power": "nan", "count": 1, "efficiency": 90},
+        ]
+        with_batteries = simulate(project)
+        self.assertEqual(with_batteries["storage"], {
+            "capacity": 3, "charged": 0, "discharged": 0, "stored": 0, "losses": 0,
+        })
+        for key in ("rows", "grid", "excess", "costDaily", "costMonthly"):
+            self.assertEqual(with_batteries[key], without_batteries[key])
+
+    def test_battery_input_limits(self):
+        group = {"kind": "battery", "capacity": 2000, "power": 200, "count": 200, "efficiency": 200}
+        result = simulate({"batteries": [group] * 21})
+        self.assertEqual(result["storage"]["capacity"], 20 * 1000 * 100)
+
     def test_empty_and_invalid_fields(self):
         result = simulate({
             "appliances": [{"watts": -10, "count": 1, "hours": 24}, None],

@@ -9,6 +9,11 @@ export const renewables = {
   gas: { icon: 'leaf', volume: 1, methane: 60, efficiency: 30 }
 }
 
+export const storage = {
+  battery: { icon: 'battery-charging', capacity: 5, power: 2.5, efficiency: 90, count: 1 }
+}
+export const batteryLimit = 20
+
 export const variants = { solar: ['mono', 'bifacial', 'semi'], wind: ['horizontal', 'vertical'] }
 
 export const devices = {
@@ -46,6 +51,7 @@ export function demo() {
       { ...renewables.wind, kind: 'wind', id: 'wind', count: 1, x: .79, z: -.38, rotation: 0 },
       { ...renewables.gas, kind: 'gas', id: 'gas', count: 1, x: -.77, z: -.29, rotation: 0 }
     ],
+    batteries: [],
     appliances: [
       { ...deviceDefaults('fridge'), id: 'fridge', roomId: 'room1', x: .37, z: .12, count: 1, rotation: 0 },
       { ...deviceDefaults('tv'), id: 'tv', roomId: 'room0', x: -.28, z: .07, count: 1, rotation: 0 },
@@ -65,7 +71,8 @@ const range = (value, min, max, fallback) => Number.isFinite(value) ? Math.min(m
 
 export function readProject(saved) {
   if (!saved || !Array.isArray(saved.rooms) || !Array.isArray(saved.generators) ||
-      !Array.isArray(saved.appliances) || !saved.environment) return null
+      !Array.isArray(saved.appliances) || !saved.environment ||
+      (saved.batteries !== undefined && !Array.isArray(saved.batteries))) return null
   const floors = Math.round(range(saved.floors, 1, 4, 1))
   const region = Object.hasOwn(regionCurrencies, saved.tariff?.region) ? saved.tariff.region : 'PE'
   const unit = Object.hasOwn(units, saved.unit) ? saved.unit : 'kWh'
@@ -102,6 +109,15 @@ export function readProject(saved) {
     if (kind === 'solar') generator.performance = range(item.performance, 0, 100, defaults.performance)
     return generator
   })
+  const validBatteries = placed(saved.batteries ?? [], storage, batteryLimit).map(item => {
+    const { id, name, kind, x, z, rotation } = item
+    const defaults = storage[kind]
+    return { id, name, kind, x, z, rotation,
+      capacity: range(item.capacity, 0, 1000, defaults.capacity),
+      power: range(item.power, 0, 100, defaults.power),
+      efficiency: range(item.efficiency, 1, 100, defaults.efficiency),
+      count: Math.round(range(item.count, 1, 100, defaults.count)) }
+  })
   const roomIds = new Set(validRooms.map(room => room.id))
   const validDevices = placed(saved.appliances, devices, 100).filter(item => roomIds.has(item.roomId)).map(item => {
     const { id, name, kind, x, z, rotation, roomId } = item
@@ -115,7 +131,7 @@ export function readProject(saved) {
   return {
     width: range(saved.width, 6, 18, 10), depth: range(saved.depth, 6, 18, 8), floors,
     wall: /^#[\da-f]{6}$/i.test(saved.wall) ? saved.wall : '#f3e8d8',
-    rooms: validRooms, generators: validGenerators, appliances: validDevices, unit,
+    rooms: validRooms, generators: validGenerators, batteries: validBatteries, appliances: validDevices, unit,
     environment: { sun: range(saved.environment.sun, 0, 12, 4.8), wind: range(saved.environment.wind, 0, 60, 4.5) },
     tariff: { region, currency: regionCurrencies[region], rate: range(saved.tariff?.rate, 0, 1e6, 0),
       configured: saved.tariff?.configured === true }

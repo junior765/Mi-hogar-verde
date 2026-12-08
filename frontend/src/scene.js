@@ -174,6 +174,20 @@ export function createScene(host, onPick, onPlace) {
     box(g,'#a8be85',.72,.38,.06,.48,.55,.56,item.id)
     round(g,'#d8ad55',.35,1.26,0,.055,.36,item.id)
   }
+  function battery(g,item) {
+    const {id}=item
+    box(g,'#687b87',0,.07,0,1.5,.14,1.02,id)
+    box(g,'#d2dedf',0,.76,0,1.26,1.28,.76,id)
+    box(g,'#314752',0,.80,.39,1.12,1.05,.07,id)
+    box(g,'#a8c3c6',-.23,1.47,0,.24,.14,.24,id)
+    box(g,'#a8c3c6',.23,1.47,0,.24,.14,.24,id)
+    box(g,'#79c8a8',0,.95,.43,.61,.30,.028,id)
+    box(g,'#79c8a8',.33,.95,.43,.09,.13,.026,id)
+    box(g,'#254a4b',0,.95,.45,.51,.20,.021,id)
+    box(g,'#a3dfbe',-.13,.95,.47,.10,.028,.018,id)
+    box(g,'#a3dfbe',-.13,.95,.47,.028,.10,.018,id)
+    box(g,'#a3dfbe',.13,.95,.47,.10,.028,.018,id)
+  }
   function device(g,item) {
     const {kind,id}=item
     if (kind==='bulb') {
@@ -321,7 +335,7 @@ export function createScene(host, onPick, onPlace) {
         if(selected===item.id) box(g,'#35a778',0,.015,0,1.05,.05,.78,item.id)
       }
     }
-    for(const item of state.generators){
+    for(const item of [...state.generators,...state.batteries]){
       if(inside && item.kind==='solar') continue
       const g=new T.Group()
       g.position.set(item.x*w,item.kind==='solar'?roof+.14:.03,item.z*d)
@@ -330,6 +344,7 @@ export function createScene(host, onPick, onPlace) {
       if(item.kind==='solar') solar(g,item)
       if(item.kind==='wind') wind(g,item)
       if(item.kind==='gas') gas(g,item)
+      if(item.kind==='battery') battery(g,item)
       if(selected===item.id) box(g,'#39b882',0,-.025,0,item.kind==='gas'?2.2:1.85,.05,1.53,item.id)
     }
   }
@@ -349,7 +364,7 @@ export function createScene(host, onPick, onPlace) {
   }
   function point(event,kind) {
     if (!model || !hit(event)) return null
-    const y=kind==='solar'?model.floors*2.75+.30:interior && !['wind','gas'].includes(kind)?floor*2.75+.31:0
+    const y=kind==='solar'?model.floors*2.75+.30:interior && !['wind','gas','battery'].includes(kind)?floor*2.75+.31:0
     const p=ray.ray.intersectPlane(new T.Plane(new T.Vector3(0,1,0),-y),new T.Vector3())
     return p && {x:p.x/model.width,z:p.z/model.depth}
   }

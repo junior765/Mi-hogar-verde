@@ -150,6 +150,40 @@ h1{font-size:clamp(1.75rem,3vw,2.55rem);font-weight:800;line-height:1.15;letter-
 .chart-summary b {font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .source-summary {display:flex;flex-wrap:wrap;gap:7px 16px;font-size:.75rem;color:var(--muted);margin:2px 0 14px}
 .source-summary b {color:var(--text)}
+.item-icon.battery {background:#eee8ff;color:#6745a7}
+.storage-results {
+  border-top:1px solid var(--line);
+  margin-top:18px;
+  padding-top:16px;
+}
+.storage-results h3 {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  margin:0 0 5px;
+  font-size:1rem;
+}
+.storage-results h3 svg {width:19px;height:19px;color:var(--green)}
+.storage-summary {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));
+  gap:8px;
+  margin:12px 0;
+}
+.storage-summary > div {background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.storage-summary dt,.storage-chart-label {font-size:.75rem;color:var(--muted)}
+.storage-summary dd {margin:3px 0 0;font-weight:700;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.storage-chart-label {margin-bottom:5px}
+.storage-bars {height:76px}
+.storage-bars .bar-group div {width:76%;background:#9b78d7}
+#storage-details {font-size:.81rem}
+#storage-details summary {width:fit-content;cursor:pointer;color:var(--green);font-weight:700}
+.storage-table {overflow-x:auto;margin-top:8px}
+.storage-table table {width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.storage-table th,.storage-table td {padding:7px 9px;border-bottom:1px solid var(--line);text-align:right}
+.storage-table th:first-child {text-align:left}
+.storage-table thead {background:var(--soft)}
+.storage-table td {white-space:nowrap}
 .simulation-status {font-size:.83rem;color:var(--muted);margin-bottom:10px}
 .button-secondary {padding:6px 9px;border:1px solid var(--line);border-radius:8px;background:var(--soft)}
 .source-reference {width:100%;height:118px;object-fit:contain;background:var(--soft);border-radius:8px;margin-top:9px;display:block}
