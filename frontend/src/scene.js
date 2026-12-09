@@ -2,6 +2,18 @@ import * as T from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 
 const wood = '#a26842', dark = '#283a41', glass = '#719aab'
+const sceneThemes = {
+  light: {
+    sky: '#e3edf1', landscape: '#d6e2e7', lawn: '#8fa989',
+    ambient: '#f5fbff', groundLight: '#9ba9a3', ambientIntensity: 2.1,
+    sunlight: '#fff4e6', sunIntensity: 2.2
+  },
+  dark: {
+    sky: '#1b3043', landscape: '#283e50', lawn: '#527460',
+    ambient: '#cbdff1', groundLight: '#7f939c', ambientIntensity: 1.78,
+    sunlight: '#edf4ff', sunIntensity: 1.64
+  }
+}
 const materials = new Map()
 function material(color) {
   if (!materials.has(color)) materials.set(color, new T.MeshStandardMaterial({color, roughness:.78}))
@@ -10,8 +22,8 @@ function material(color) {
 
 export function createScene(host, onPick, onPlace) {
   const scene = new T.Scene()
-  scene.background = new T.Color('#eaf3f4')
-  scene.fog = new T.Fog('#eaf3f4', 40, 85)
+  scene.background = new T.Color(sceneThemes.light.sky)
+  scene.fog = new T.Fog(sceneThemes.light.sky, 40, 85)
   const camera = new T.PerspectiveCamera(40,1,.1,150)
   const renderer = new T.WebGLRenderer({antialias:true})
   renderer.setPixelRatio(Math.min(devicePixelRatio,2))
@@ -24,9 +36,9 @@ export function createScene(host, onPick, onPlace) {
   controls.minDistance = 7
   controls.maxDistance = 60
   controls.maxPolarAngle = Math.PI * .49
-  const ambient = new T.HemisphereLight('#ffffff','#8f9b7a',2.2)
+  const ambient = new T.HemisphereLight()
   scene.add(ambient)
-  const sun = new T.DirectionalLight('#fff3df',2.5)
+  const sun = new T.DirectionalLight()
   sun.position.set(-10,19,11)
   sun.castShadow=true
   Object.assign(sun.shadow.camera,{left:-24,right:24,top:24,bottom:-24,far:65})
@@ -63,14 +75,16 @@ export function createScene(host, onPick, onPlace) {
   function applySceneTheme() {
     const theme = document.documentElement.dataset.theme
     const night = theme === 'dark' || ((!theme || theme === 'auto') && systemDark.matches)
-    const skyColor = night ? '#213747' : '#eaf3f4'
-    scene.background.set(skyColor)
-    scene.fog.color.set(skyColor)
-    ambient.color.set(night ? '#b7d6ff' : '#ffffff')
-    ambient.intensity = night ? 1.66 : 2.2
-    sun.intensity = night ? 1.54 : 2.5
-    landscape.color.set(night ? '#334e51' : '#dbe9e4')
-    lawn.color.set(night ? '#648658' : '#8bab63')
+    const palette = night ? sceneThemes.dark : sceneThemes.light
+    scene.background.set(palette.sky)
+    scene.fog.color.set(palette.sky)
+    ambient.color.set(palette.ambient)
+    ambient.groundColor.set(palette.groundLight)
+    ambient.intensity = palette.ambientIntensity
+    sun.color.set(palette.sunlight)
+    sun.intensity = palette.sunIntensity
+    landscape.color.set(palette.landscape)
+    lawn.color.set(palette.lawn)
   }
   applySceneTheme()
   new MutationObserver(applySceneTheme).observe(document.documentElement,{
@@ -98,7 +112,7 @@ export function createScene(host, onPick, onPlace) {
   function tree(x,z,size) {
     round(world,'#785d43',x,size*.47,z,.11*size,.94*size)
     for (const [dx,dy,dz,s] of [[0,1.35,0,.72],[-.4,1.04,.14,.51],[.37,1.06,-.1,.57],[.1,1.75,-.1,.52]]) {
-      mesh(world,sphere, dy>1.4?'#648e49':'#48713a',x+dx*size,dy*size,z+dz*size,s*size,s*size,s*size)
+      mesh(world,sphere, dy>1.4?'#6f8d74':'#52745f',x+dx*size,dy*size,z+dz*size,s*size,s*size,s*size)
     }
   }
   function solar(g,item) {
@@ -273,7 +287,7 @@ export function createScene(host, onPick, onPlace) {
     tree(w/2+3.5,-d/2-.9,.84)
     for(let i=0;i<8;i++){
       const x = (i-3.5)*(.40+w*.017)
-      mesh(world,sphere,i%2?'#698748':'#537644',x,.21,-d/2-1.2,.37,.35,.33)
+      mesh(world,sphere,i%2?'#688776':'#4e6c5d',x,.21,-d/2-1.2,.37,.35,.33)
     }
     for(let level=0;level<(inside?floor+1:floors);level++){
       const y=level*2.75, cut=inside && level===floor

@@ -1,7 +1,7 @@
 const es = {
-  residential: 'SIMULADOR RESIDENCIAL',
-  headline: 'Diseña tu hogar energético',
-  subtitle: 'Coloca equipos, renovables y baterías para ver cómo cambia el balance energético de tu vivienda.',
+  projectBy: 'Proyecto de',
+  headline: 'Simulador energético residencial',
+  subtitle: 'Modela una vivienda en 3D y estima su consumo, generación y almacenamiento de energía.',
   home: 'Mi vivienda', saved: 'Guardado en este navegador', notSaved: 'Guardado local no disponible',
   newProject: 'Nuevo diseño vacío', importProject: 'Abrir proyecto JSON', exportProject: 'Descargar proyecto JSON',
   replaceProject: 'Esta acción reemplazará el diseño guardado en este navegador. ¿Quieres continuar?',
@@ -84,9 +84,9 @@ const es = {
 }
 
 const en = {
-  residential: 'HOME ENERGY SIMULATOR',
-  headline: 'Design your energy-smart home',
-  subtitle: 'Place appliances, renewable sources, and batteries to see how your home’s energy balance changes.',
+  projectBy: 'A project by',
+  headline: 'Residential energy simulator',
+  subtitle: 'Model a home in 3D and estimate its energy use, generation, and storage.',
   home: 'My home', saved: 'Saved in this browser', notSaved: 'Browser storage unavailable',
   newProject: 'New empty design', importProject: 'Open JSON project', exportProject: 'Download JSON project',
   replaceProject: 'This action will replace the design saved in this browser. Do you want to continue?',

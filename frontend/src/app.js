@@ -347,10 +347,10 @@ function renderEnergy() {
   const balanceSign = data && data.balance * units[project.unit] >= (project.unit === 'MWh' ? .00005 : .005) ? '+' : ''
   const balance = data ? `${balanceSign}${energy(data.balance)}` : '—'
   const cards = [
-    ['sun', 'gold', 'dailyGeneration', data ? energy(data.generation) : '—', project.unit, 'generationSources'],
-    ['plug', 'blue', 'dailyDemand', data ? energy(data.demand) : '—', project.unit, 'installedDevices'],
-    ['scale', 'green', 'dailyBalance', balance, project.unit, result],
-    ['shield-check', 'violet', 'independence', data?.independence != null ? num(data.independence, 0) : '—', '%', 'coverage']
+    ['sun', 'generation', 'dailyGeneration', data ? energy(data.generation) : '—', project.unit, 'generationSources'],
+    ['plug', 'demand', 'dailyDemand', data ? energy(data.demand) : '—', project.unit, 'installedDevices'],
+    ['scale', 'balance', 'dailyBalance', balance, project.unit, result],
+    ['shield-check', 'independence', 'independence', data?.independence != null ? num(data.independence, 0) : '—', '%', 'coverage']
   ]
   $('#metrics').innerHTML = cards.map(([graphic, color, label, value, unit, caption]) =>
     `<article class="metric"><span class="metric-icon ${color}">${icon(graphic)}</span>
