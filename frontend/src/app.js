@@ -3,13 +3,14 @@ import {
   MousePointer2, SlidersHorizontal, ChartNoAxesCombined, Sun, Plug, Scale, ShieldCheck,
   Sofa, CookingPot, BedDouble, Bath, CarFront, Armchair, Wind, Leaf, Refrigerator,
   Tv, Microwave, WashingMachine, Monitor, Fan, Lightbulb, Snowflake, Droplets,
-  Info, Move, RotateCw, Trash2, FilePlus, FolderOpen, Download, BatteryCharging
+  Info, Move, RotateCw, Trash2, FilePlus, FolderOpen, Download, BatteryCharging, Cloud, X
 } from 'lucide'
 import {
   demo, readProject, rooms, renewables, variants, devices, units, regionCurrencies, deviceDefaults, storage, batteryLimit
 } from './catalog.js'
 import { translations } from './i18n.js'
 import { createScene } from './scene.js'
+import { createCloudProjects } from './cloud-projects.js'
 import './style.css'
 
 const icons = {
@@ -17,7 +18,7 @@ const icons = {
   SlidersHorizontal, ChartNoAxesCombined, Sun, Plug, Scale, ShieldCheck, Sofa,
   CookingPot, BedDouble, Bath, CarFront, Armchair, Wind, Leaf, Refrigerator, Tv,
   Microwave, WashingMachine, Monitor, Fan, Lightbulb, Snowflake, Droplets, Info,
-  Move, RotateCw, Trash2, FilePlus, FolderOpen, Download, BatteryCharging
+  Move, RotateCw, Trash2, FilePlus, FolderOpen, Download, BatteryCharging, Cloud, X
 }
 const $ = selector => document.querySelector(selector)
 const icon = name => `<i data-lucide="${name}" aria-hidden="true"></i>`
@@ -126,6 +127,7 @@ function translatePage() {
   $('#scene-label').textContent = tr(scene ? 'sceneBadge' : 'webglBadge')
   $('#saved').textContent = tr(storageAvailable ? 'saved' : 'notSaved')
   status(...message)
+  cloudProjects.translate()
 }
 
 function status(key = scene ? 'guide' : 'webglHint', name) {
@@ -643,7 +645,7 @@ document.addEventListener('dragstart', event => {
 })
 
 document.addEventListener('keydown', event => {
-  if (event.key === 'Escape') {
+  if (event.key === 'Escape' && !$('#cloud-projects').open) {
     pending = null
     moving = false
     status()
@@ -712,7 +714,8 @@ $('#zoomOut').onclick = () => scene?.zoom(1.2)
 $('#top').onclick = () => scene?.top()
 $('#reset').onclick = () => scene?.reset()
 
-function openProject(next, messageKey) {
+function openProject(next, messageKey, linked = null) {
+  cloudProjects.setLinked(linked)
   project = next
   selected = null
   pending = null
@@ -726,8 +729,20 @@ function openProject(next, messageKey) {
   scene?.reset()
 }
 
+function compatibleProject(original) {
+  const imported = readProject(original)
+  if (!imported || ['rooms', 'generators', 'appliances', 'batteries'].some(key =>
+    imported[key].length !== (original[key]?.length ?? 0))) return null
+  return imported
+}
+
+const canReplace = () => !objects().length || window.confirm(tr('replaceProject'))
+const cloudProjects = createCloudProjects({
+  tr, locale, getProject: () => project, readProject: compatibleProject, canReplace, openProject
+})
+
 $('#new-project').onclick = () => {
-  if (objects().length && !window.confirm(tr('replaceProject'))) return
+  if (!canReplace()) return
   const empty = { ...demo(), rooms: [], generators: [], appliances: [], unit: project.unit, tariff: { ...project.tariff } }
   openProject(empty, 'blankProject')
 }
@@ -751,12 +766,9 @@ $('#project-file').onchange = async event => {
     if (file.size > importLimit) throw new Error('Project file too large')
     const data = JSON.parse(await file.text())
     const original = data?.version === 1 ? data.project : data
-    const imported = readProject(original)
-    if (!imported || ['rooms', 'generators', 'appliances', 'batteries'].some(key =>
-      imported[key].length !== (original[key]?.length ?? 0))) {
-      throw new Error('Invalid project format')
-    }
-    if (!objects().length || window.confirm(tr('replaceProject'))) openProject(imported, 'imported')
+    const imported = compatibleProject(original)
+    if (!imported) throw new Error('Invalid project format')
+    if (canReplace()) openProject(imported, 'imported')
   } catch {
     status('importError')
   }

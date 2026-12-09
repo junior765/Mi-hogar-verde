@@ -25,6 +25,9 @@
           <button id="new-project" class="button-secondary" data-label="newProject"><i data-lucide="file-plus"></i></button>
           <button id="import-project" class="button-secondary" data-label="importProject"><i data-lucide="folder-open"></i></button>
           <button id="export-project" class="button-secondary" data-label="exportProject"><i data-lucide="download"></i></button>
+          <button id="open-cloud-projects" class="button-secondary" aria-haspopup="dialog">
+            <i data-lucide="cloud" aria-hidden="true"></i><span data-text="cloudProjects"></span>
+          </button>
           <input id="project-file" type="file" accept=".json,application/json" hidden>
         </div>
       </div>
@@ -72,6 +75,61 @@
       <div id="chart"></div>
     </section>
   </main>
+  <dialog id="cloud-projects" aria-labelledby="cloud-title">
+    <div class="panel-heading cloud-heading">
+      <h2 id="cloud-title" data-text="cloudProjects"></h2>
+      <form method="dialog">
+        <button type="submit" class="button-secondary" data-label="cloudClose" autofocus>
+          <i data-lucide="x" aria-hidden="true"></i>
+        </button>
+      </form>
+    </div>
+    <div class="cloud-body">
+      <p id="cloud-status" role="status"></p>
+      <button id="cloud-reload" class="button-secondary" type="button" data-text="retry" hidden></button>
+      <form id="cloud-auth-form" hidden>
+        <p class="cloud-note" data-text="cloudSignInHint"></p>
+        <fieldset id="cloud-auth-fields">
+          <label class="field">
+            <span data-text="cloudEmail"></span>
+            <input id="cloud-email" type="email" name="email" autocomplete="username" maxlength="254" required>
+          </label>
+          <label class="field">
+            <span data-text="cloudPassword"></span>
+            <input id="cloud-password" type="password" name="password" autocomplete="current-password" maxlength="128" required>
+          </label>
+          <div class="cloud-actions">
+            <button id="cloud-auth-submit" class="cloud-primary" type="submit"></button>
+            <button id="cloud-auth-switch" class="button-secondary" type="button"></button>
+          </div>
+        </fieldset>
+      </form>
+      <section id="cloud-account" aria-labelledby="cloud-saved-title" hidden>
+        <div class="cloud-account-bar">
+          <p id="cloud-account-email"></p>
+          <button id="cloud-sign-out" class="button-secondary" type="button" data-text="cloudSignOut"></button>
+        </div>
+        <form id="cloud-save-form">
+          <fieldset id="cloud-save-fields">
+            <p id="cloud-current" class="cloud-note"></p>
+            <label class="field">
+              <span data-text="cloudProjectName"></span>
+              <input id="cloud-project-name" type="text" name="project-name" maxlength="120" required>
+            </label>
+            <div class="cloud-actions">
+              <button id="cloud-save-update" class="cloud-primary" type="submit" value="update" data-text="cloudUpdate" hidden></button>
+              <button id="cloud-save-new" class="button-secondary" type="submit" value="create" data-text="cloudSaveNew"></button>
+            </div>
+          </fieldset>
+        </form>
+        <div class="cloud-saved">
+          <h3 id="cloud-saved-title" data-text="cloudSavedProjects"></h3>
+          <p id="cloud-empty" class="cloud-note" data-text="cloudEmpty" hidden></p>
+          <ul id="cloud-project-list"></ul>
+        </div>
+      </section>
+    </div>
+  </dialog>
   <script type="module" src="/src/app.js"></script>
 </body>
 </html>

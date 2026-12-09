@@ -191,6 +191,77 @@ h1{font-size:clamp(1.75rem,3vw,2.55rem);font-weight:800;line-height:1.15;letter-
 .project-tools {gap:5px}
 .project-tools button {width:34px;height:34px;display:grid;place-items:center;padding:0}
 .project-tools svg {width:16px;height:16px}
+.project {flex-wrap:wrap}
+#open-cloud-projects {
+  display:flex;
+  width:auto;
+  gap:5px;
+  padding:0 8px;
+  color:var(--green);
+  font-size:.75rem;
+  font-weight:700;
+  white-space:nowrap;
+}
+#cloud-projects {
+  width:min(540px,calc(100% - 24px));
+  max-height:calc(100% - 24px);
+  color:var(--text);
+  background:var(--white);
+  border:1px solid var(--line);
+  border-radius:14px;
+  padding:0;
+}
+#cloud-projects::backdrop {background:#122c26a6}
+.cloud-heading {justify-content:space-between}
+.cloud-heading button {line-height:1;padding:6px}
+.cloud-body {padding:16px;font-size:.86rem}
+.cloud-body fieldset {min-width:0;border:0;margin:0;padding:0}
+.cloud-body .field input {min-height:38px}
+.cloud-note,#cloud-status {color:var(--muted);line-height:1.5}
+#cloud-status:not(:empty) {
+  background:var(--soft);
+  border-radius:8px;
+  margin-bottom:12px;
+  padding:8px 10px;
+}
+.cloud-actions,.cloud-account-bar {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  flex-wrap:wrap;
+}
+.cloud-actions {margin-top:12px}
+.cloud-primary {
+  border:1px solid var(--green);
+  border-radius:8px;
+  background:var(--green);
+  color:var(--white);
+  padding:6px 10px;
+  font-weight:700;
+}
+.cloud-account-bar {
+  justify-content:space-between;
+  margin-bottom:12px;
+  padding-bottom:12px;
+  border-bottom:1px solid var(--line);
+}
+#cloud-account-email,#cloud-current {overflow-wrap:anywhere}
+.cloud-saved {margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}
+.cloud-saved h3 {font-size:.88rem;margin:0 0 8px}
+#cloud-project-list {display:grid;gap:6px;margin:0;padding:0;list-style:none}
+#cloud-project-list li {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  min-width:0;
+  padding:7px 8px;
+  background:var(--soft);
+  border:1px solid var(--line);
+  border-radius:8px;
+}
+#cloud-project-list li > div {min-width:0;overflow-wrap:anywhere}
+#cloud-project-list li time {display:block;color:var(--muted);font-size:.74rem}
 #viewport.no-webgl {background:var(--soft)}
 #viewport.no-webgl .scene-tools {display:none}
 #viewport.no-webgl canvas {display:none}

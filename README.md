@@ -59,6 +59,19 @@ Abre http://127.0.0.1:5000 en un navegador con WebGL 2. Para editar o depurar en
 
 Consulta la documentación de Render para [desplegar Flask](https://render.com/docs/deploy-flask) y [configurar el directorio raíz](https://render.com/docs/monorepo-support).
 
+## Guardar viviendas en PostgreSQL
+
+**Mis viviendas** permite crear una cuenta, guardar varias viviendas y abrirlas desde otro dispositivo con la misma cuenta. Cada proyecto incluye la casa, sus equipos, fuentes renovables, baterías y ajustes. Los resultados se vuelven a calcular al abrir un diseño.
+
+1. En Render, crea una instancia **Postgres** en la misma región que el servicio web.
+2. En la página de la base, elige **Connect → Internal**. Copia la URL interna.
+3. En el servicio web abre **Environment**. Añade `DATABASE_URL` con la URL interna y `SECRET_KEY` con una clave generada con `python -c "import secrets; print(secrets.token_hex(32))"`. Conserva la misma clave entre despliegues.
+4. Pulsa **Save, rebuild, and deploy**. Luego abre **Mis viviendas**, crea una cuenta y guarda el diseño actual con un nombre.
+
+Para probarlo en local, define las mismas dos variables antes de iniciar Flask y usa una URL de PostgreSQL accesible desde tu equipo. La aplicación crea las tablas al usar el guardado por primera vez. Sin esas variables puedes usar el simulador, el guardado del navegador y los archivos JSON.
+
+En el plan gratuito de Render, la instancia de PostgreSQL vence a los 30 días. [Configurar PostgreSQL](https://render.com/docs/postgresql-creating-connecting#internal-connections) · [Variables de entorno](https://render.com/docs/configure-environment-variables#in-the-render-dashboard) · [Límites del plan gratuito](https://render.com/docs/free#free-postgres)
+
 ## Cómo interpretar los números
 
 - **Consumo por equipo** = potencia en W × horas de uso × cantidad ÷ 1000. El motor reparte ese consumo en intervalos de una hora, incluidos usos que continúan después de medianoche.

@@ -7,11 +7,13 @@ from flask import Flask, jsonify, request, send_from_directory
 from werkzeug.exceptions import RequestEntityTooLarge
 
 from energy import simulate
+from projects import configure_projects
 
 
 WEB_ROOT = Path(__file__).resolve().parent / "web"
 app = Flask(__name__, static_folder=WEB_ROOT / "assets", static_url_path="/assets")
 app.config["MAX_CONTENT_LENGTH"] = 1024 * 1024
+configure_projects(app)
 
 
 @app.get("/")
